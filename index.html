@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLAPPY BAT // Created on Logiscool by Bogoshi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka / Lilita One for chunky outlined cartoon arcade text & Plus Jakarta Sans for clean UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Lilita+One&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        'arcade': ['"Lilita One"', '"Fredoka"', 'cursive', 'sans-serif'],
+                        'cartoon': ['"Fredoka"', 'sans-serif'],
+                        'sans': ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        'bat-sky': '#3b1554',
+                        'bat-sky-deep': '#1d092b',
+                        'bat-sky-mid': '#2b103d',
+                        'bat-ground': '#21132b',
+                        'bat-moon': '#f5eeb8',
+                        'bat-purple': '#7b2cbf',
+                        'bat-purple-light': '#9d4edd',
+                        'bat-amber': '#d98a16',
+                        'bat-amber-light': '#f5a623',
+                        'bat-banana': '#ffe600',
+                        'logiscool-red': '#c8102e',
+                        'logiscool-navy': '#1a2744',
+                    },
+                    boxShadow: {
+                        'arcade': '0 6px 0 #0f0517',
+                        'arcade-sm': '0 4px 0 #0f0517',
+                        'moon-glow': '0 0 60px rgba(245, 238, 184, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #1d092b;
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+
+        /* Thick black outline matching the "GAME OVER" text in Bogoshi's Logiscool screenshot */
+        .game-over-outline {
+            color: #ffffff;
+            -webkit-text-stroke: 3px #000000;
+            paint-order: stroke fill;
+            text-shadow: 0 5px 0 #000000;
+        }
+
+        .game-over-outline-lg {
+            color: #ffffff;
+            -webkit-text-stroke: 5px #000000;
+            paint-order: stroke fill;
+            text-shadow: 0 8px 0 #000000;
+        }
+
+        @media (max-width: 640px) {
+            .game-over-outline-lg {
+                -webkit-text-stroke: 3.5px #000000;
+                text-shadow: 0 5px 0 #000000;
+            }
+        }
+
+        /* Logiscool HUD Box look (black rounded box with crisp white text) */
+        .hud-pill {
+            background-color: #09090b;
+            color: #ffffff;
+            border-radius: 8px;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+        }
+
+        /* Arcade Press Button */
+        .btn-press {
+            transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+        }
+        .btn-press:hover {
+            filter: brightness(1.07);
+        }
+        .btn-press:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0f0517;
+        }
+
+        /* Keycap 3D effect */
+        .spacebar-key {
+            box-shadow: 0 7px 0 #0f0517, 0 10px 20px rgba(0,0,0,0.5);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.08s ease;
+        }
+        .spacebar-key.pressed, .spacebar-key:active {
+            transform: translateY(6px);
+            box-shadow: 0 1px 0 #0f0517;
+            background-color: #f5a623;
+            color: #1d092b;
+        }
+
+        /* Bat Wing Flutter Animation */
+        @keyframes batHover {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            50% { transform: translateY(-10px) rotate(4deg); }
+        }
+        .animate-bat {
+            animation: batHover 1.8s ease-in-out infinite;
+        }
+
+        @keyframes bananaBob {
+            0%, 100% { transform: translateY(0px) rotate(-12deg); }
+            50% { transform: translateY(-7px) rotate(6deg); }
+        }
+        .animate-banana {
+            animation: bananaBob 2.2s ease-in-out infinite;
+        }
+
+        canvas {
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-bat-amber selection:text-bat-sky-deep">
+
+    <!-- ===================================================================== -->
+    <!-- TOP LOGISCOOL-INSPIRED CONTROL HEADER                                 -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-50 bg-logiscool-navy/95 backdrop-blur-md border-b-4 border-black shadow-lg">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Left: Logiscool-style red icon badges & Brand -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-8 h-8 rounded-full bg-logiscool-red border-2 border-white/20 flex items-center justify-center text-white text-xs shadow">
+                        🦇
+                    </span>
+                    <div class="hidden sm:flex items-center gap-1.5 bg-logiscool-red px-3 py-1 rounded-full text-white text-xs font-bold tracking-wide">
+                        <span>🐢</span>
+                        <span class="opacity-60">—|—|—</span>
+                        <span>🐇</span>
+                    </div>
+                </div>
+                <a href="#top" class="font-arcade text-xl sm:text-2xl tracking-wide game-over-outline">
+                    FLAPPY BAT
+                </a>
+            </div>
+
+            <!-- Middle Navigation -->
+            <nav class="hidden md:flex items-center gap-6 text-sm font-bold text-purple-100">
+                <a href="#play-section" class="hover:text-bat-banana transition-colors">Play & Preview</a>
+                <a href="#how-to-play" class="hover:text-bat-banana transition-colors">How to Play</a>
+                <a href="#features" class="hover:text-bat-banana transition-colors">Game Features</a>
+                <a href="#creator" class="hover:text-bat-banana transition-colors">Made by Bogoshi</a>
+            </nav>
+
+            <!-- Right: Quick Link Config + Direct Launch -->
+            <div class="flex items-center gap-2">
+                <button id="openLinkModalBtn" type="button" class="btn-press px-3 py-2 rounded-xl bg-bat-sky-mid hover:bg-bat-sky border-2 border-purple-400/40 text-xs sm:text-sm font-bold text-bat-moon flex items-center gap-1.5 cursor-pointer" title="Paste your Logiscool game link">
+                    <span>🔗</span>
+                    <span class="hidden sm:inline">Set Game Link</span>
+                </button>
+                <a id="headerPlayLink" href="#play-section" class="btn-press px-4 py-2 rounded-xl bg-logiscool-red text-white font-arcade text-sm sm:text-base tracking-wide border-2 border-black shadow-arcade-sm flex items-center gap-1.5">
+                    <span>▶ PLAY</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- HERO & INTERACTIVE LOGISCOOL STAGE PREVIEW                            -->
+    <!-- ===================================================================== -->
+    <section id="top" class="relative pt-8 pb-16 sm:pt-12 sm:pb-24 px-4 overflow-hidden bg-gradient-to-b from-bat-sky-deep via-bat-sky-mid to-bat-sky">
+        <!-- Giant Glowing Pale Moon in Background -->
+        <div class="pointer-events-none absolute top-10 left-1/2 -translate-x-1/2 sm:left-[18%] sm:translate-x-0 w-56 h-56 sm:w-80 sm:h-80 rounded-full bg-bat-moon opacity-20 blur-2xl"></div>
+        <div class="pointer-events-none absolute top-14 left-8 sm:left-[14%] w-36 h-36 sm:w-52 sm:h-52 rounded-full bg-bat-moon/90 shadow-moon-glow opacity-25">
+            <!-- Moon craters -->
+            <div class="absolute top-6 left-8 w-8 h-8 rounded-full bg-[#dcd396]/60"></div>
+            <div class="absolute bottom-8 right-10 w-12 h-12 rounded-full bg-[#dcd396]/50"></div>
+            <div class="absolute top-16 right-6 w-5 h-5 rounded-full bg-[#dcd396]/60"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                
+                <!-- Left Column: Title, Creator Credit & Direct Launch CTA -->
+                <div class="lg:col-span-5 text-center lg:text-left space-y-5">
+                    <!-- Creator Badge -->
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/60 border-2 border-bat-amber text-bat-moon text-xs sm:text-sm font-bold shadow-md">
+                        <span class="w-2.5 h-2.5 rounded-full bg-logiscool-red animate-pulse"></span>
+                        <span>Created on Logiscool by <strong class="text-bat-banana underline decoration-bat-amber">Bogoshi</strong></span>
+                    </div>
+
+                    <!-- Chunky Outlined Arcade Title -->
+                    <h1 class="font-arcade text-5xl sm:text-6xl xl:text-7xl tracking-wide leading-none game-over-outline-lg">
+                        FLAPPY<br>
+                        <span class="text-bat-purple-light">BAT</span>
+                    </h1>
+
+                    <p class="text-base sm:text-lg text-purple-100/90 font-medium leading-relaxed max-w-lg mx-auto lg:mx-0">
+                        Soar through a haunted moonlit forest, press <span class="px-2 py-0.5 bg-black/70 border border-bat-amber rounded font-bold text-bat-banana">SPACE</span> to flap past jagged golden stalactites, snatch yellow bananas, and survive as <code class="text-bat-moon bg-black/50 px-1.5 py-0.5 rounded">gameSpeed</code> rockets upward!
+                    </p>
+
+                    <!-- Primary Action Buttons -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3 pt-2">
+                        <a id="heroPlayBtn" href="#logiscool-launch" class="btn-press w-full sm:w-auto px-7 py-4 rounded-2xl bg-gradient-to-b from-bat-amber-light to-bat-amber text-white font-arcade text-xl sm:text-2xl tracking-wider border-4 border-black shadow-arcade game-over-outline flex items-center justify-center gap-3">
+                            <span>🦇 PLAY ON LOGISCOOL</span>
+                        </a>
+
+                        <button id="openLinkModalBtn2" type="button" class="btn-press w-full sm:w-auto px-4 py-4 rounded-2xl bg-black/65 hover:bg-black/80 text-bat-moon font-bold text-sm border-2 border-purple-300/30 flex items-center justify-center gap-2 cursor-pointer">
+                            <span>⚙️</span>
+                            <span id="linkStatusLabel">Paste Game URL</span>
+                        </button>
+                    </div>
+
+                    <!-- Live URL Status Pill -->
+                    <div id="urlStatusBanner" class="inline-flex items-center gap-2 text-xs text-purple-200/80 bg-black/40 px-3 py-1.5 rounded-lg border border-white/10">
+                        <span id="urlStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="urlStatusText">Direct Logiscool link connected (opens in new tab)</span>
+                    </div>
+                    <p class="text-[11px] text-purple-200/70 max-w-md mx-auto lg:mx-0">
+                        Note: You may need to be logged into your Logiscool account to play, and if this session link ever expires later, you can update it anytime using <strong>Edit Game URL</strong>.
+                    </p>
+                </div>
+
+                <!-- Right Column: Interactive Logiscool Game Window Replica -->
+                <div id="play-section" class="lg:col-span-7">
+                    <div class="rounded-2xl overflow-hidden border-4 border-emerald-950 shadow-2xl bg-bat-sky-deep">
+                        <!-- Authentic Logiscool Top Window Bar (matching screenshots) -->
+                        <div class="bg-logiscool-navy px-3 py-2 flex items-center justify-between border-b-2 border-black">
+                            <!-- Left red circular controls + snail/rabbit speed slider -->
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-6 h-6 rounded-full bg-logiscool-red text-white flex items-center justify-center text-[11px] font-bold">⤢</span>
+                                <span class="w-6 h-6 rounded-full bg-logiscool-red text-white flex items-center justify-center text-[11px] font-bold">⌖</span>
+                                <div class="flex items-center gap-1.5 bg-logiscool-red px-2.5 py-0.5 rounded-full text-white text-[11px] font-bold">
+                                    <span>⏸</span>
+                                    <span>🐌</span>
+                                    <span class="tracking-tighter opacity-75">──┼──┼──</span>
+                                    <span class="bg-white/20 px-1 rounded-full">🐇</span>
+                                </div>
+                            </div>
+
+                            <span class="hidden sm:inline text-[11px] font-bold uppercase tracking-wider text-purple-200/80">
+                                Interactive Preview • Press SPACE
+                            </span>
+
+                            <!-- Right red circular controls (camera, restart, stop, close) -->
+                            <div class="flex items-center gap-1.5">
+                                <button id="resetPreviewBtn" type="button" title="Restart Mini Preview" class="w-6 h-6 rounded-full bg-logiscool-red hover:brightness-110 text-white flex items-center justify-center text-xs font-bold cursor-pointer">↻</button>
+                                <span class="w-6 h-6 rounded-full bg-logiscool-red text-white flex items-center justify-center text-[10px] font-bold">■</span>
+                                <span class="w-6 h-6 rounded-full bg-logiscool-red text-white flex items-center justify-center text-xs font-bold">✕</span>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Game Canvas Container -->
+                        <div class="relative w-full h-[360px] sm:h-[410px] bg-bat-sky-mid cursor-pointer overflow-hidden">
+                            <canvas id="batCanvas" class="w-full h-full block"></canvas>
+
+                            <!-- Authentic Top-Left HUD Pills matching screenshot -->
+                            <div class="pointer-events-none absolute top-3 left-3 flex flex-col items-start gap-2 z-10">
+                                <div class="hud-pill px-3 py-1.5 text-sm sm:text-base">
+                                    score: <span id="hudScore">0</span>
+                                </div>
+                                <div class="hud-pill px-3 py-1.5 text-sm sm:text-base">
+                                    gameSpeed: <span id="hudSpeed">30</span>
+                                </div>
+                            </div>
+
+                            <!-- Best Score Pill Top-Right -->
+                            <div class="pointer-events-none absolute top-3 right-3 z-10">
+                                <div class="hud-pill px-3 py-1.5 text-xs sm:text-sm text-bat-banana">
+                                    best: <span id="hudBest">0</span>
+                                </div>
+                            </div>
+
+                            <!-- Start Prompt Overlay -->
+                            <div id="startOverlay" class="absolute inset-0 flex flex-col items-center justify-center bg-black/30 backdrop-blur-[1px] p-4 text-center z-20">
+                                <div class="animate-bat mb-2">
+                                    <!-- Custom SVG Purple Bat matching screenshot -->
+                                    <svg viewBox="0 0 120 90" class="w-24 h-20 drop-shadow-[0_6px_0_rgba(0,0,0,0.8)]">
+                                        <!-- Back Wing -->
+                                        <path d="M52 38 C35 12, 12 18, 8 34 C18 33, 24 40, 26 48 C34 44, 42 48, 48 54 Z" fill="#5a189a" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                                        <!-- Body -->
+                                        <ellipse cx="64" cy="52" rx="22" ry="20" fill="#7b2cbf" stroke="#000" stroke-width="4"/>
+                                        <!-- Ears -->
+                                        <path d="M50 36 L46 16 L60 32 Z" fill="#7b2cbf" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                                        <path d="M72 34 L82 15 L84 35 Z" fill="#7b2cbf" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                                        <path d="M51 33 L49 21 L57 31 Z" fill="#c77dff"/>
+                                        <path d="M74 32 L80 20 L81 33 Z" fill="#c77dff"/>
+                                        <!-- Front Wing -->
+                                        <path d="M56 46 C38 24, 15 28, 10 46 C20 44, 27 50, 29 58 C37 54, 45 57, 52 63 Z" fill="#9d4edd" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                                        <!-- Eyes (angry/determined cartoon eyes like screenshot) -->
+                                        <ellipse cx="69" cy="48" rx="6" ry="7" fill="#ffffff" stroke="#000" stroke-width="3"/>
+                                        <ellipse cx="80" cy="48" rx="5.5" ry="6.5" fill="#ffffff" stroke="#000" stroke-width="3"/>
+                                        <circle cx="71" cy="49" r="2.2" fill="#000000"/>
+                                        <circle cx="81" cy="49" r="2.2" fill="#000000"/>
+                                        <!-- Eyebrow -->
+                                        <path d="M62 41 L75 45 L86 41" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+                                        <!-- Cute Fangs -->
+                                        <path d="M68 60 L71 67 L74 60 Z" fill="#ffffff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+                                        <path d="M77 60 L80 67 L83 60 Z" fill="#ffffff" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/>
+                                        <!-- Little Feet -->
+                                        <path d="M56 71 L53 78 M60 72 L59 78" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+                                        <path d="M70 71 L69 78 M74 70 L76 77" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+                                    </svg>
+                                </div>
+                                <p class="font-arcade text-2xl sm:text-3xl tracking-wide game-over-outline mb-3">
+                                    PRESS SPACE TO JUMP!
+                                </p>
+                                <button id="startPreviewBtn" type="button" class="btn-press px-5 py-2.5 rounded-xl bg-bat-amber text-white font-arcade text-lg tracking-wider border-3 border-black shadow-arcade-sm game-over-outline cursor-pointer" style="border-width: 3px;">
+                                    ▶ TEST MINI-GAME HERE
+                                </button>
+                            </div>
+
+                            <!-- Authentic GAME OVER Overlay matching screenshot 1 -->
+                            <div id="gameOverOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/35 p-4 text-center z-20">
+                                <div class="font-arcade text-5xl sm:text-6xl leading-none tracking-wider game-over-outline-lg select-none mb-4">
+                                    GAME<br>OVER
+                                </div>
+                                <div class="flex flex-wrap items-center justify-center gap-3">
+                                    <button id="retryPreviewBtn" type="button" class="btn-press px-5 py-2.5 rounded-xl bg-bat-amber text-white font-arcade text-lg border-3 border-black shadow-arcade-sm game-over-outline cursor-pointer" style="border-width: 3px;">
+                                        ↻ TRY AGAIN (SPACE)
+                                    </button>
+                                    <a id="overlayPlayRealBtn" href="#logiscool-launch" class="btn-press px-5 py-2.5 rounded-xl bg-logiscool-red text-white font-arcade text-lg border-3 border-black shadow-arcade-sm game-over-outline" style="border-width: 3px;">
+                                        🦇 PLAY REAL GAME
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-center text-xs text-purple-200/75 mt-2.5">
+                        Interactive demo modeled after Bogoshi's Logiscool build — click <strong>Play on Logiscool</strong> above to launch the full game!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Silhouette Dead Forest Horizon Divider -->
+        <div class="pointer-events-none w-full overflow-hidden leading-none mt-4">
+            <svg viewBox="0 0 1200 110" preserveAspectRatio="none" class="w-full h-14 sm:h-20 fill-bat-ground">
+                <path d="M0,110 L0,75 Q180,62 360,78 T720,72 T1080,80 L1200,74 L1200,110 Z"/>
+                <!-- Spooky dead tree silhouettes -->
+                <path d="M110,80 L114,35 L95,18 L99,15 L115,28 L120,10 L125,10 L122,32 L138,20 L141,24 L123,40 L126,80 Z"/>
+                <path d="M310,82 L314,45 L298,30 L302,27 L315,38 L322,22 L326,24 L320,42 L334,34 L336,38 L321,49 L323,82 Z"/>
+                <path d="M890,82 L894,30 L874,12 L878,9 L895,24 L902,6 L907,8 L902,28 L920,16 L923,20 L903,36 L906,82 Z"/>
+                <path d="M1070,84 L1073,50 L1058,36 L1061,33 L1074,44 L1080,30 L1084,32 L1079,48 L1092,40 L1094,44 L1080,54 L1082,84 Z"/>
+            </svg>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 2: HOW TO PLAY (INTERACTIVE SPACEBAR GUIDE)                   -->
+    <!-- ===================================================================== -->
+    <section id="how-to-play" class="py-16 sm:py-20 px-4 bg-bat-ground border-t-4 border-black">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-12">
+                <span class="inline-block px-3 py-1 rounded-full bg-bat-amber/20 border border-bat-amber text-bat-amber font-bold text-xs uppercase tracking-widest mb-3">
+                    Controls & Rules
+                </span>
+                <h2 class="font-arcade text-4xl sm:text-5xl game-over-outline">
+                    HOW TO PLAY FLAPPY BAT
+                </h2>
+                <p class="text-purple-200/80 mt-3 max-w-xl mx-auto text-sm sm:text-base">
+                    Simple one-button controls, tricky cave obstacles, and rising speed. Master the rhythm before `gameSpeed` takes over!
+                </p>
+            </div>
+
+            <!-- Interactive Spacebar Visualizer Card -->
+            <div class="bg-bat-sky-mid/90 border-4 border-black rounded-3xl p-6 sm:p-8 shadow-arcade mb-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="space-y-2 text-center md:text-left">
+                    <div class="inline-flex items-center gap-2 text-bat-banana font-bold text-xs uppercase tracking-wider">
+                        <span>⌨️ Primary Control</span>
+                    </div>
+                    <h3 class="font-arcade text-2xl sm:text-3xl text-white">
+                        Press <span class="text-bat-amber-light">SPACE</span> to Flap &amp; Climb
+                    </h3>
+                    <p class="text-purple-100/85 text-sm sm:text-base max-w-md">
+                        Gravity constantly pulls your purple bat down toward the dark forest floor. Tap the <strong>SPACEBAR</strong> (or click the keycap right here!) to beat your wings upward.
+                    </p>
+                </div>
+
+                <!-- Interactive 3D Spacebar Keycap -->
+                <div class="flex flex-col items-center gap-3">
+                    <button id="visualSpaceKey" type="button" class="spacebar-key w-60 sm:w-72 h-16 sm:h-20 rounded-2xl bg-slate-100 text-bat-sky-deep border-4 border-black font-arcade text-2xl sm:text-3xl tracking-widest flex items-center justify-center gap-3 cursor-pointer">
+                        <span>SPACE</span>
+                        <span id="keyBatFlap" class="text-2xl transition-transform">🦇</span>
+                    </button>
+                    <span class="text-xs text-purple-200/75 font-semibold">
+                        Try pressing Space on your keyboard!
+                    </span>
+                </div>
+            </div>
+
+            <!-- 4-Step Gameplay Breakdown -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <!-- Step 1 -->
+                <div class="bg-bat-sky-deep border-3 border-purple-500/30 rounded-2xl p-5 shadow-lg relative">
+                    <div class="w-10 h-10 rounded-xl bg-bat-purple border-2 border-black font-arcade text-xl flex items-center justify-center mb-4 shadow-arcade-sm">
+                        1
+                    </div>
+                    <h4 class="font-arcade text-xl text-bat-moon mb-2">Flap Into the Night</h4>
+                    <p class="text-sm text-purple-100/80 leading-relaxed">
+                        Press <strong>SPACE</strong> repeatedly to keep your bat flying smoothly through the purple moonlit sky.
+                    </p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="bg-bat-sky-deep border-3 border-purple-500/30 rounded-2xl p-5 shadow-lg relative">
+                    <div class="w-10 h-10 rounded-xl bg-bat-amber border-2 border-black font-arcade text-xl flex items-center justify-center mb-4 shadow-arcade-sm">
+                        2
+                    </div>
+                    <h4 class="font-arcade text-xl text-bat-amber-light mb-2">Dodge Stalactites</h4>
+                    <p class="text-sm text-purple-100/80 leading-relaxed">
+                        Thread between sharp golden stalactites hanging from the top and stalagmites jutting from the ground.
+                    </p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="bg-bat-sky-deep border-3 border-purple-500/30 rounded-2xl p-5 shadow-lg relative">
+                    <div class="w-10 h-10 rounded-xl bg-bat-banana text-black border-2 border-black font-arcade text-xl flex items-center justify-center mb-4 shadow-arcade-sm">
+                        3
+                    </div>
+                    <h4 class="font-arcade text-xl text-bat-banana mb-2">Grab Bananas</h4>
+                    <p class="text-sm text-purple-100/80 leading-relaxed">
+                        Swoop into floating bright yellow bananas to rack up bonus points on your <code class="text-white bg-black/60 px-1 rounded">score</code> counter!
+                    </p>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="bg-bat-sky-deep border-3 border-purple-500/30 rounded-2xl p-5 shadow-lg relative">
+                    <div class="w-10 h-10 rounded-xl bg-logiscool-red border-2 border-black font-arcade text-xl flex items-center justify-center mb-4 shadow-arcade-sm">
+                        4
+                    </div>
+                    <h4 class="font-arcade text-xl text-rose-400 mb-2">Beat gameSpeed</h4>
+                    <p class="text-sm text-purple-100/80 leading-relaxed">
+                        Keep your reflexes sharp as <code class="text-white bg-black/60 px-1 rounded">gameSpeed</code> climbs from <strong>30</strong> — one touch triggers <strong>GAME OVER</strong>!
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 3: GAME ELEMENTS & FEATURES SHOWCASE                          -->
+    <!-- ===================================================================== -->
+    <section id="features" class="py-16 sm:py-20 px-4 bg-gradient-to-b from-bat-sky-mid to-bat-sky-deep border-t-4 border-black">
+        <div class="max-w-5xl mx-auto">
+            <div class="text-center mb-12">
+                <span class="inline-block px-3 py-1 rounded-full bg-purple-400/20 border border-purple-300/40 text-bat-moon font-bold text-xs uppercase tracking-widest mb-3">
+                    Inside the Game World
+                </span>
+                <h2 class="font-arcade text-4xl sm:text-5xl game-over-outline">
+                    GAME MECHANICS &amp; CAST
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Card 1: The Hero (Purple Bat) -->
+                <div class="bg-black/45 border-3 border-purple-400/30 rounded-3xl p-6 flex items-center gap-5 shadow-xl">
+                    <div class="w-24 h-24 shrink-0 rounded-2xl bg-bat-sky border-2 border-black flex items-center justify-center p-2">
+                        <svg viewBox="0 0 120 90" class="w-full h-full animate-bat">
+                            <path d="M52 38 C35 12, 12 18, 8 34 C18 33, 24 40, 26 48 C34 44, 42 48, 48 54 Z" fill="#5a189a" stroke="#000" stroke-width="4"/>
+                            <ellipse cx="64" cy="52" rx="22" ry="20" fill="#7b2cbf" stroke="#000" stroke-width="4"/>
+                            <path d="M50 36 L46 16 L60 32 Z" fill="#7b2cbf" stroke="#000" stroke-width="4"/>
+                            <path d="M72 34 L82 15 L84 35 Z" fill="#7b2cbf" stroke="#000" stroke-width="4"/>
+                            <path d="M56 46 C38 24, 15 28, 10 46 C20 44, 27 50, 29 58 C37 54, 45 57, 52 63 Z" fill="#9d4edd" stroke="#000" stroke-width="4"/>
+                            <ellipse cx="69" cy="48" rx="6" ry="7" fill="#fff" stroke="#000" stroke-width="3"/>
+                            <ellipse cx="80" cy="48" rx="5.5" ry="6.5" fill="#fff" stroke="#000" stroke-width="3"/>
+                            <circle cx="71" cy="49" r="2.2" fill="#000"/>
+                            <circle cx="81" cy="49" r="2.2" fill="#000"/>
+                            <path d="M62 41 L75 45 L86 41" fill="none" stroke="#000" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M68 60 L71 67 L74 60 Z" fill="#fff" stroke="#000" stroke-width="2.5"/>
+                            <path d="M77 60 L80 67 L83 60 Z" fill="#fff" stroke="#000" stroke-width="2.5"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-300">The Hero</span>
+                        <h3 class="font-arcade text-2xl text-white mt-0.5">The Purple Bat</h3>
+                        <p class="text-sm text-purple-100/80 mt-1.5 leading-relaxed">
+                            Fierce, determined, and ready to fly! Navigate this spooky little hero past dead trees under the glow of a giant full moon.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 2: Golden Stalactites & Stalagmites -->
+                <div class="bg-black/45 border-3 border-bat-amber/40 rounded-3xl p-6 flex items-center gap-5 shadow-xl">
+                    <div class="w-24 h-24 shrink-0 rounded-2xl bg-bat-sky border-2 border-black flex items-center justify-center p-2">
+                        <svg viewBox="0 0 80 90" class="w-full h-full">
+                            <!-- Top Stalactite -->
+                            <polygon points="22,0 44,0 35,38 31,32 27,42" fill="#d98a16" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+                            <polygon points="33,0 41,0 35,35" fill="#f5a623"/>
+                            <!-- Bottom Stalagmite -->
+                            <polygon points="36,90 62,90 52,48 48,55 43,45" fill="#d98a16" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
+                            <polygon points="48,90 58,90 52,50" fill="#f5a623"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-bat-amber-light">The Hazard</span>
+                        <h3 class="font-arcade text-2xl text-white mt-0.5">Golden Rock Spires</h3>
+                        <p class="text-sm text-purple-100/80 mt-1.5 leading-relaxed">
+                            Jagged amber stalactites hang from above while stalagmites rise from below, testing your timing on every single jump.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 3: Yellow Bananas -->
+                <div class="bg-black/45 border-3 border-bat-banana/40 rounded-3xl p-6 flex items-center gap-5 shadow-xl">
+                    <div class="w-24 h-24 shrink-0 rounded-2xl bg-bat-sky border-2 border-black flex items-center justify-center p-2">
+                        <svg viewBox="0 0 80 80" class="w-16 h-16 animate-banana">
+                            <path d="M22 14 C16 36, 26 62, 58 66 C62 66, 65 62, 62 59 C40 53, 30 35, 29 14 C29 10, 23 10, 22 14 Z" fill="#ffe600" stroke="#000" stroke-width="4" stroke-linejoin="round"/>
+                            <path d="M23 12 L27 8 L30 12" fill="#6b4423" stroke="#000" stroke-width="3"/>
+                            <path d="M26 20 C24 36, 32 52, 52 58" fill="none" stroke="#fff59d" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-bat-banana">Collectible</span>
+                        <h3 class="font-arcade text-2xl text-white mt-0.5">Midnight Bananas</h3>
+                        <p class="text-sm text-purple-100/80 mt-1.5 leading-relaxed">
+                            Who knew bats loved bananas? Grab the bright yellow bananas floating near rock spikes to push your score even higher!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 4: Dynamic gameSpeed -->
+                <div class="bg-black/45 border-3 border-rose-500/40 rounded-3xl p-6 flex items-center gap-5 shadow-xl">
+                    <div class="w-24 h-24 shrink-0 rounded-2xl bg-bat-sky border-2 border-black flex flex-col items-center justify-center gap-1.5 p-2">
+                        <div class="hud-pill px-2 py-0.5 text-[10px]">score: 12</div>
+                        <div class="hud-pill px-2 py-0.5 text-[10px] text-bat-banana">gameSpeed: 30</div>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Challenge System</span>
+                        <h3 class="font-arcade text-2xl text-white mt-0.5">Live Speed Scaling</h3>
+                        <p class="text-sm text-purple-100/80 mt-1.5 leading-relaxed">
+                            Track your run in real time with the clean on-screen <code class="text-bat-moon bg-black/60 px-1 rounded">score</code> and <code class="text-bat-moon bg-black/60 px-1 rounded">gameSpeed: 30</code> HUD counters.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION 4: CREATOR SPOTLIGHT ("MADE BY BOGOSHI" ON LOGISCOOL)         -->
+    <!-- ===================================================================== -->
+    <section id="creator" class="py-16 sm:py-20 px-4 bg-bat-ground border-t-4 border-black">
+        <div class="max-w-4xl mx-auto">
+            <div class="bg-gradient-to-br from-logiscool-navy via-bat-sky-mid to-bat-sky-deep border-4 border-black rounded-3xl p-7 sm:p-10 shadow-arcade text-center relative overflow-hidden">
+                <!-- Decorative corner badge -->
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-logiscool-red text-white font-bold text-xs uppercase tracking-wider border-2 border-black shadow mb-5">
+                    <span>🏆 Developer Spotlight</span>
+                </div>
+
+                <h2 class="font-arcade text-3xl sm:text-5xl game-over-outline mb-4">
+                    MADE BY BOGOSHI
+                </h2>
+
+                <p class="text-purple-100/90 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-8">
+                    <strong>Flappy Bat</strong> was designed, coded, and brought to life by <strong>Bogoshi</strong> using the <strong>Logiscool</strong> coding platform! From gravity physics and Spacebar jump controls to custom spooky backgrounds, banana collectibles, and live <code class="bg-black/60 px-1.5 py-0.5 rounded text-bat-banana">gameSpeed</code> tracking, every piece was crafted for pure arcade fun.
+                </p>
+
+                <!-- Quick Stats Row -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-xl mx-auto mb-8">
+                    <div class="bg-black/50 border-2 border-white/15 rounded-2xl p-3 sm:p-4">
+                        <div class="font-arcade text-xl sm:text-2xl text-bat-banana">BOGOSHI</div>
+                        <div class="text-[11px] sm:text-xs text-purple-200/75 font-semibold mt-1">Game Creator</div>
+                    </div>
+                    <div class="bg-black/50 border-2 border-white/15 rounded-2xl p-3 sm:p-4">
+                        <div class="font-arcade text-xl sm:text-2xl text-logiscool-red">LOGISCOOL</div>
+                        <div class="text-[11px] sm:text-xs text-purple-200/75 font-semibold mt-1">Built With</div>
+                    </div>
+                    <div class="bg-black/50 border-2 border-white/15 rounded-2xl p-3 sm:p-4">
+                        <div class="font-arcade text-xl sm:text-2xl text-bat-amber-light">SPACE</div>
+                        <div class="text-[11px] sm:text-xs text-purple-200/75 font-semibold mt-1">Jump Control</div>
+                    </div>
+                </div>
+
+                <!-- Launch CTA -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <a id="footerPlayBtn" href="https://proxy.scoolcode.com/edit/ide/6b098150ba6fcccd66a664f3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6b098150ba6fcccd66a664f3&access_token=gRDgdmvgAb96fv0AakO2eklCGo3757eK49ZSFwkRi2LHMJvRXea10iJpAUAq85gEgmrebRCuDJ4wULcZRLWAMEQQGfLCqnSb84x9BBbjatrS2tsM30cKuxkpN9hemb6qzDlGFk15SdmCQr7Caifq6hTFhDzkeYD4HmwfvsqpLOEx2uZ8oWaZhHDehFpCzRc4QqnMFL6j6NyAjrwbET3sKatDET1JBvRTK5DBBtOfroM7sskNj8VTzqhanPZt0jJm" target="_blank" rel="noopener noreferrer" class="btn-press w-full sm:w-auto px-8 py-4 rounded-2xl bg-logiscool-red text-white font-arcade text-xl sm:text-2xl tracking-wider border-4 border-black shadow-arcade game-over-outline flex items-center justify-center gap-2">
+                        <span>🚀 LAUNCH FLAPPY BAT ON LOGISCOOL</span>
+                    </a>
+                </div>
+                <p class="text-xs text-purple-200/70 mt-4 max-w-lg mx-auto">
+                    Tip: If a visitor isn't signed in to Logiscool or if the access token eventually expires, a standard Logiscool project link can be pasted anytime via <strong>Edit Game URL</strong>.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-black py-8 px-4 border-t-2 border-white/10 text-center text-xs sm:text-sm text-purple-200/65">
+        <p class="font-bold text-white mb-1">FLAPPY BAT — Created on Logiscool by Bogoshi</p>
+        <p>Press <kbd class="px-1.5 py-0.5 bg-white/10 rounded text-white">SPACE</kbd> to jump • Dodge golden spikes • Collect bananas</p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: SET / LAUNCH LOGISCOOL GAME URL                                -->
+    <!-- ===================================================================== -->
+    <div id="linkModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-bat-sky-mid border-4 border-black rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-arcade text-white relative">
+            <button id="closeLinkModalBtn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-logiscool-red text-white font-bold border-2 border-black flex items-center justify-center cursor-pointer">✕</button>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-bat-amber/20 border border-bat-amber text-bat-amber-light text-xs font-bold mb-3">
+                <span>🔗 Logiscool Direct Link</span>
+            </div>
+
+            <h3 class="font-arcade text-2xl sm:text-3xl game-over-outline mb-2">
+                CONNECT BOGOSHI'S GAME
+            </h3>
+            <p class="text-sm text-purple-100/85 mb-4 leading-relaxed">
+                Paste your Logiscool project link below! Every <strong>"Play on Logiscool"</strong> button on this website will immediately lead straight to your game.
+            </p>
+
+            <form id="linkForm" class="space-y-4">
+                <div>
+                    <label for="logiscoolUrlInput" class="block text-xs font-bold uppercase tracking-wider text-bat-moon mb-1.5">
+                        Logiscool Project URL
+                    </label>
+                    <input
+                        id="logiscoolUrlInput"
+                        type="url"
+                        placeholder="https://my.logiscool.com/..."
+                        class="w-full px-4 py-3 rounded-xl bg-black/70 border-2 border-purple-400/50 focus:border-bat-banana focus:outline-none text-white text-sm font-medium"
+                        required
+                    />
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button type="submit" class="btn-press flex-1 py-3 px-4 rounded-xl bg-bat-amber text-white font-arcade text-lg border-3 border-black shadow-arcade-sm game-over-outline cursor-pointer" style="border-width: 3px;">
+                        💾 SAVE &amp; CONNECT LINK
+                    </button>
+                    <a id="modalDirectGoBtn" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-press py-3 px-4 rounded-xl bg-logiscool-red text-white font-arcade text-lg border-3 border-black shadow-arcade-sm game-over-outline text-center" style="border-width: 3px;">
+                        ▶ OPEN NOW
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT: LINK MANAGER + SPACEBAR KEY VISUALIZER + MINI BAT GAME    -->
+    <!-- ===================================================================== -->
+    <script>
+        // =========================================================================
+        // EASY LINK CONFIGURATION FOR BOGOSHI:
+        // Wired directly to Bogoshi's Logiscool game link!
+        // =========================================================================
+        const DEFAULT_LOGISCOOL_URL = "https://proxy.scoolcode.com/edit/ide/6b098150ba6fcccd66a664f3?origin=https%3A%2F%2Fmy.logiscool.com%2Fapp%2Fproject%2F6b098150ba6fcccd66a664f3&access_token=gRDgdmvgAb96fv0AakO2eklCGo3757eK49ZSFwkRi2LHMJvRXea10iJpAUAq85gEgmrebRCuDJ4wULcZRLWAMEQQGfLCqnSb84x9BBbjatrS2tsM30cKuxkpN9hemb6qzDlGFk15SdmCQr7Caifq6hTFhDzkeYD4HmwfvsqpLOEx2uZ8oWaZhHDehFpCzRc4QqnMFL6j6NyAjrwbET3sKatDET1JBvRTK5DBBtOfroM7sskNj8VTzqhanPZt0jJm";
+
+        const STORAGE_KEY = "bogoshi_flappy_bat_url";
+        let activeGameUrl = localStorage.getItem(STORAGE_KEY) || DEFAULT_LOGISCOOL_URL;
+        if (!activeGameUrl || activeGameUrl.trim() === "") {
+            activeGameUrl = DEFAULT_LOGISCOOL_URL;
+        }
+
+        // DOM references for all Play buttons & Link Modal
+        const playButtons = [
+            document.getElementById("headerPlayLink"),
+            document.getElementById("heroPlayBtn"),
+            document.getElementById("overlayPlayRealBtn"),
+            document.getElementById("footerPlayBtn")
+        ];
+        const linkModal = document.getElementById("linkModal");
+        const logiscoolUrlInput = document.getElementById("logiscoolUrlInput");
+        const linkForm = document.getElementById("linkForm");
+        const modalDirectGoBtn = document.getElementById("modalDirectGoBtn");
+        const urlStatusDot = document.getElementById("urlStatusDot");
+        const urlStatusText = document.getElementById("urlStatusText");
+        const linkStatusLabel = document.getElementById("linkStatusLabel");
+
+        function updateGameLinksUI() {
+            const targetUrl = (activeGameUrl && activeGameUrl.trim().length > 0)
+                ? activeGameUrl.trim()
+                : DEFAULT_LOGISCOOL_URL;
+
+            playButtons.forEach((btn) => {
+                if (!btn) return;
+                btn.href = targetUrl;
+                btn.target = "_blank";
+                btn.rel = "noopener noreferrer";
+            });
+
+            urlStatusDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+            urlStatusText.textContent = "Direct Logiscool game link active (opens in a new tab)";
+            linkStatusLabel.textContent = "Edit Game URL";
+            logiscoolUrlInput.value = targetUrl;
+            modalDirectGoBtn.href = targetUrl;
+            modalDirectGoBtn.target = "_blank";
+            modalDirectGoBtn.rel = "noopener noreferrer";
+            modalDirectGoBtn.classList.remove("hidden");
+        }
+
+        function openLinkModal() {
+            linkModal.classList.remove("hidden");
+            setTimeout(() => logiscoolUrlInput.focus(), 50);
+        }
+
+        function closeLinkModal() {
+            linkModal.classList.add("hidden");
+        }
+
+        document.getElementById("openLinkModalBtn").addEventListener("click", openLinkModal);
+        document.getElementById("openLinkModalBtn2").addEventListener("click", openLinkModal);
+        document.getElementById("closeLinkModalBtn").addEventListener("click", closeLinkModal);
+        linkModal.addEventListener("click", (e) => {
+            if (e.target === linkModal) closeLinkModal();
+        });
+
+        linkForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            let raw = logiscoolUrlInput.value.trim();
+            if (raw && !/^https?:\/\//i.test(raw)) {
+                raw = "https://" + raw;
+            }
+            activeGameUrl = raw;
+            localStorage.setItem(STORAGE_KEY, activeGameUrl);
+            updateGameLinksUI();
+            closeLinkModal();
+        });
+
+        updateGameLinksUI();
+
+        // =========================================================================
+        // INTERACTIVE SPACEBAR VISUALIZER + MINI LOGISCOOL PREVIEW ENGINE
+        // =========================================================================
+        const canvas = document.getElementById("batCanvas");
+        const ctx = canvas.getContext("2d");
+
+        const hudScore = document.getElementById("hudScore");
+        const hudSpeed = document.getElementById("hudSpeed");
+        const hudBest = document.getElementById("hudBest");
+        const startOverlay = document.getElementById("startOverlay");
+        const gameOverOverlay = document.getElementById("gameOverOverlay");
+        const visualSpaceKey = document.getElementById("visualSpaceKey");
+        const keyBatFlap = document.getElementById("keyBatFlap");
+
+        let bestScore = parseInt(localStorage.getItem("flappy_bat_preview_best") || "0", 10);
+        hudBest.textContent = bestScore;
+
+        // Game state variables modeled directly after Bogoshi's screenshots
+        let gameState = "IDLE"; // IDLE, PLAYING, GAMEOVER
+        let score = 0;
+        let gameSpeed = 30;
+        let frameCount = 0;
+
+        const bat = {
+            x: 110,
+            y: 180,
+            vy: 0,
+            radius: 17,
+            wingAngle: 0
+        };
+
+        let obstacles = [];
+        let bananas = [];
+        let bgTrees = [];
+
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            if (bgTrees.length === 0) initTrees();
+            if (gameState === "IDLE") {
+                bat.x = Math.min(130, canvas.width * 0.28);
+                bat.y = canvas.height * 0.48;
+            }
+        }
+
+        function initTrees() {
+            bgTrees = [];
+            for (let i = 0; i < 9; i++) {
+                bgTrees.push({
+                    x: i * 130,
+                    h: 120 + (i % 3) * 45,
+                    layer: i % 2 // 0 = back dark tree, 1 = front grey silhouette tree
+                });
+            }
+        }
+
+        function resetGame() {
+            score = 0;
+            gameSpeed = 30;
+            frameCount = 0;
+            bat.x = Math.min(130, canvas.width * 0.28);
+            bat.y = canvas.height * 0.45;
+            bat.vy = 0;
+            obstacles = [];
+            bananas = [];
+            hudScore.textContent = score;
+            hudSpeed.textContent = gameSpeed;
+            startOverlay.classList.add("hidden");
+            gameOverOverlay.classList.add("hidden");
+            gameState = "PLAYING";
+            spawnObstaclePair(canvas.width + 80);
+            flapBat();
+        }
+
+        function flapBat() {
+            bat.vy = -6.8;
+            bat.wingAngle = -0.7;
+        }
+
+        function spawnObstaclePair(spawnX) {
+            const gapHeight = 132;
+            const minMargin = 45;
+            const maxTop = canvas.height - gapHeight - minMargin - 30;
+            const topHeight = Math.max(minMargin, Math.floor(Math.random() * maxTop));
+            const bottomY = topHeight + gapHeight;
+
+            obstacles.push({
+                x: spawnX,
+                width: 34,
+                topHeight: topHeight,
+                bottomY: bottomY,
+                passed: false
+            });
+
+            // Spawn a yellow banana collectible near the gap (like in screenshot 2!)
+            bananas.push({
+                x: spawnX - 18,
+                y: topHeight + gapHeight * 0.55,
+                collected: false
+            });
+        }
+
+        function triggerGameOver() {
+            gameState = "GAMEOVER";
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem("flappy_bat_preview_best", String(bestScore));
+                hudBest.textContent = bestScore;
+            }
+            gameOverOverlay.classList.remove("hidden");
+        }
+
+        function update() {
+            frameCount++;
+            const scrollPx = (gameSpeed / 30) * 3.4;
+
+            // Scroll spooky trees slowly for parallax depth
+            bgTrees.forEach((t) => {
+                t.x -= scrollPx * (t.layer === 1 ? 0.45 : 0.22);
+                if (t.x < -90) t.x = canvas.width + 60;
+            });
+
+            if (gameState !== "PLAYING") return;
+
+            // Bat physics
+            bat.vy += 0.36;
+            bat.y += bat.vy;
+            bat.wingAngle += 0.22;
+
+            // Floor & Ceiling collision
+            const groundY = canvas.height - 26;
+            if (bat.y + bat.radius >= groundY || bat.y - bat.radius <= 0) {
+                triggerGameOver();
+                return;
+            }
+
+            // Spawn new stalactites/stalagmites
+            if (obstacles.length === 0 || obstacles[obstacles.length - 1].x < canvas.width - 250) {
+                spawnObstaclePair(canvas.width + 40);
+            }
+
+            // Update obstacles
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= scrollPx;
+
+                // Score & speed scaling when passing spike pair
+                if (!obs.passed && obs.x + obs.width < bat.x) {
+                    obs.passed = true;
+                    score += 1;
+                    if (score % 3 === 0) gameSpeed += 2;
+                    hudScore.textContent = score;
+                    hudSpeed.textContent = gameSpeed;
+                }
+
+                // Forgiving hitbox check against stalactite & stalagmite
+                const hitX = bat.x + bat.radius - 5 > obs.x + 6 && bat.x - bat.radius + 5 < obs.x + obs.width - 6;
+                const hitTop = bat.y - bat.radius + 4 < obs.topHeight;
+                const hitBottom = bat.y + bat.radius - 4 > obs.bottomY;
+
+                if (hitX && (hitTop || hitBottom)) {
+                    triggerGameOver();
+                    return;
+                }
+
+                if (obs.x + obs.width < -50) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            // Update yellow bananas
+            for (let i = bananas.length - 1; i >= 0; i--) {
+                const b = bananas[i];
+                b.x -= scrollPx;
+
+                if (!b.collected) {
+                    const dx = bat.x - b.x;
+                    const dy = bat.y - b.y;
+                    if (Math.hypot(dx, dy) < bat.radius + 16) {
+                        b.collected = true;
+                        score += 2;
+                        hudScore.textContent = score;
+                    }
+                }
+
+                if (b.x < -40) {
+                    bananas.splice(i, 1);
+                }
+            }
+        }
+
+        function drawScene() {
+            const w = canvas.width;
+            const h = canvas.height;
+
+            // 1. Deep Twilight Purple Sky Gradient
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+            skyGrad.addColorStop(0, "#311247");
+            skyGrad.addColorStop(1, "#4a1b69");
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // 2. Giant Pale Yellow Full Moon on the Left (matching screenshots)
+            const moonX = Math.min(115, w * 0.22);
+            const moonY = 95;
+            const moonR = 68;
+            ctx.save();
+            ctx.fillStyle = "#f5eeb8";
+            ctx.shadowColor = "rgba(245, 238, 184, 0.45)";
+            ctx.shadowBlur = 24;
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            // Subtle craters
+            ctx.fillStyle = "rgba(210, 198, 130, 0.45)";
+            ctx.beginPath();
+            ctx.arc(moonX - 20, moonY - 12, 16, 0, Math.PI * 2);
+            ctx.arc(moonX + 24, moonY + 18, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 3. Spooky Dead Trees Silhouette Layer
+            const groundY = h - 26;
+            bgTrees.forEach((t) => {
+                ctx.save();
+                ctx.strokeStyle = t.layer === 1 ? "#6e6875" : "#240c36";
+                ctx.fillStyle = t.layer === 1 ? "#6e6875" : "#240c36";
+                ctx.lineWidth = t.layer === 1 ? 6 : 8;
+                ctx.lineCap = "round";
+
+                // Trunk
+                ctx.beginPath();
+                ctx.moveTo(t.x, groundY + 4);
+                ctx.lineTo(t.x + 3, groundY - t.h);
+                ctx.stroke();
+
+                // Left & right gnarly branches
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(t.x + 1, groundY - t.h * 0.55);
+                ctx.lineTo(t.x - 24, groundY - t.h * 0.82);
+                ctx.lineTo(t.x - 32, groundY - t.h * 0.95);
+                ctx.moveTo(t.x + 2, groundY - t.h * 0.68);
+                ctx.lineTo(t.x + 26, groundY - t.h * 0.92);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 4. Dark Purple Forest Floor
+            ctx.fillStyle = "#1f1229";
+            ctx.fillRect(0, groundY, w, 26);
+
+            // 5. Jagged Golden Stalactites & Stalagmites (matching screenshot 2)
+            obstacles.forEach((obs) => {
+                // Top Stalactite
+                ctx.fillStyle = "#d98a16";
+                ctx.strokeStyle = "#5c3604";
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(obs.x, 0);
+                ctx.lineTo(obs.x + obs.width, 0);
+                ctx.lineTo(obs.x + obs.width * 0.52, obs.topHeight);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Highlight facet
+                ctx.fillStyle = "#f5a623";
+                ctx.beginPath();
+                ctx.moveTo(obs.x + obs.width * 0.52, 0);
+                ctx.lineTo(obs.x + obs.width * 0.85, 0);
+                ctx.lineTo(obs.x + obs.width * 0.52, obs.topHeight - 4);
+                ctx.closePath();
+                ctx.fill();
+
+                // Bottom Stalagmite
+                ctx.fillStyle = "#d98a16";
+                ctx.beginPath();
+                ctx.moveTo(obs.x, groundY);
+                ctx.lineTo(obs.x + obs.width, groundY);
+                ctx.lineTo(obs.x + obs.width * 0.48, obs.bottomY);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = "#f5a623";
+                ctx.beginPath();
+                ctx.moveTo(obs.x + obs.width * 0.48, groundY);
+                ctx.lineTo(obs.x + obs.width * 0.85, groundY);
+                ctx.lineTo(obs.x + obs.width * 0.48, obs.bottomY + 4);
+                ctx.closePath();
+                ctx.fill();
+            });
+
+            // 6. Bright Yellow Banana Collectibles
+            bananas.forEach((b) => {
+                if (b.collected) return;
+                ctx.save();
+                ctx.translate(b.x, b.y + Math.sin(frameCount * 0.1) * 3);
+                ctx.fillStyle = "#ffe600";
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(-10, -14);
+                ctx.quadraticCurveTo(-14, 6, 12, 12);
+                ctx.quadraticCurveTo(-3, 2, -5, -14);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 7. Purple Cartoon Bat Hero
+            ctx.save();
+            ctx.translate(bat.x, bat.y);
+            const tilt = Math.max(-0.4, Math.min(0.5, bat.vy * 0.05));
+            ctx.rotate(tilt);
+
+            // Wing flap offset
+            const flapY = Math.sin(bat.wingAngle) * 8;
+
+            // Body
+            ctx.fillStyle = "#7b2cbf";
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 15, 13, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Pointy Ears
+            ctx.beginPath();
+            ctx.moveTo(-8, -10);
+            ctx.lineTo(-10, -21);
+            ctx.lineTo(-1, -12);
+            ctx.moveTo(3, -12);
+            ctx.lineTo(9, -21);
+            ctx.lineTo(11, -9);
+            ctx.fill();
+            ctx.stroke();
+
+            // Flapping Wing
+            ctx.fillStyle = "#9d4edd";
+            ctx.beginPath();
+            ctx.moveTo(-3, -2);
+            ctx.quadraticCurveTo(-22, -18 + flapY, -26, -4 + flapY);
+            ctx.quadraticCurveTo(-16, 2 + flapY, -6, 6);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Eyes
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(5, -3, 4.5, 0, Math.PI * 2);
+            ctx.arc(12, -3, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#000000";
+            ctx.beginPath();
+            ctx.arc(6.5, -3, 1.8, 0, Math.PI * 2);
+            ctx.arc(13, -3, 1.8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Little Fangs
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.moveTo(4, 6);
+            ctx.lineTo(6, 11);
+            ctx.lineTo(8, 6);
+            ctx.moveTo(10, 6);
+            ctx.lineTo(12, 11);
+            ctx.lineTo(14, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            drawScene();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Visual Spacebar Feedback & Game Jump Trigger
+        function triggerSpaceAction() {
+            visualSpaceKey.classList.add("pressed");
+            keyBatFlap.style.transform = "translateY(-8px) scale(1.2)";
+            setTimeout(() => {
+                visualSpaceKey.classList.remove("pressed");
+                keyBatFlap.style.transform = "";
+            }, 130);
+
+            if (gameState === "PLAYING") {
+                flapBat();
+            } else if (gameState === "GAMEOVER") {
+                resetGame();
+            }
+        }
+
+        window.addEventListener("keydown", (e) => {
+            if (document.activeElement === logiscoolUrlInput) return;
+            if (e.code === "Space") {
+                e.preventDefault();
+                if (gameState === "IDLE") {
+                    resetGame();
+                }
+                triggerSpaceAction();
+            }
+        });
+
+        visualSpaceKey.addEventListener("click", () => {
+            if (gameState === "IDLE") resetGame();
+            triggerSpaceAction();
+        });
+
+        canvas.addEventListener("pointerdown", () => {
+            if (gameState === "IDLE") {
+                resetGame();
+            } else if (gameState === "PLAYING") {
+                flapBat();
+            } else if (gameState === "GAMEOVER") {
+                resetGame();
+            }
+        });
+
+        document.getElementById("startPreviewBtn").addEventListener("click", resetGame);
+        document.getElementById("retryPreviewBtn").addEventListener("click", resetGame);
+        document.getElementById("resetPreviewBtn").addEventListener("click", resetGame);
+
+        window.addEventListener("resize", resizeCanvas);
+        window.onload = function () {
+            resizeCanvas();
+            gameLoop();
+        };
+    </script>
+</body>
+</html>
